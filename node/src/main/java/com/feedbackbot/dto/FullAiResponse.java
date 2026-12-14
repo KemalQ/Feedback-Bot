@@ -17,5 +17,6 @@ public class FullAiResponse {
     private Sentiment sentiment;
     private Integer criticality;
     private String resolution;
+    @Builder.Default
     private boolean isProcessed=false;
 }
