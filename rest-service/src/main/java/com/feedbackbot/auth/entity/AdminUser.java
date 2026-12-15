@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
 public class AdminUser {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    // V2 uses a BIGSERIAL/identity column for this table.
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, unique = true, length = 64)
