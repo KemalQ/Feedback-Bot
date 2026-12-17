@@ -1,11 +1,5 @@
--- Persist raw Telegram updates for diagnostics/reprocessing.
-CREATE TABLE raw_data (
-    id      BIGSERIAL PRIMARY KEY,
-    event   JSONB
-);
-
 -- Administrative accounts used by rest-service authentication.
-CREATE TABLE admin_user (
+CREATE TABLE IF NOT EXISTS admin_user (
     id              BIGSERIAL PRIMARY KEY,
     username        VARCHAR(64)  NOT NULL UNIQUE,
     email           VARCHAR(255) NOT NULL UNIQUE,
@@ -17,7 +11,7 @@ CREATE TABLE admin_user (
 );
 
 -- Store only hashes of refresh tokens, never the raw token returned to clients.
-CREATE TABLE refresh_token (
+CREATE TABLE IF NOT EXISTS refresh_token (
     id              BIGSERIAL PRIMARY KEY,
     admin_user_id   BIGINT       NOT NULL,
     token_hash      VARCHAR(64)  NOT NULL,
@@ -30,7 +24,7 @@ CREATE TABLE refresh_token (
 );
 
 -- JTI values are unique identifiers from access JWTs.
-CREATE TABLE revoked_token (
+CREATE TABLE IF NOT EXISTS revoked_token (
     id              BIGSERIAL PRIMARY KEY,
     admin_user_id   BIGINT       NOT NULL,
     jti             VARCHAR(36)  NOT NULL,
