@@ -57,6 +57,13 @@ public class FeedbackMessage {
     @Column(name = "admin_resolution", columnDefinition = "TEXT")
     private String adminResolution;
 
+    @Column(name = "resolved_by_admin_id")
+    private Long resolvedByAdminId;
+
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 }
