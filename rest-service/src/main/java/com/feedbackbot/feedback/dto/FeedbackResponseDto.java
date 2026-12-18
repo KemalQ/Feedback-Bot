@@ -28,4 +28,7 @@ public class FeedbackResponseDto {
     private String trelloCardId;
     private Boolean isProcessed;
     private LocalDateTime createdAt;
+    private String adminResolution;
+    private LocalDateTime resolvedAt;
+    private Long resolvedByAdminId;
 }

@@ -2,6 +2,7 @@ package com.feedbackbot.feedback.service;
 
 import com.feedbackbot.dao.FeedbackMessageDAO;
 import com.feedbackbot.dao.specification.FeedbackSpecifications;
+import com.feedbackbot.feedback.dto.AdminResolvedDto;
 import com.feedbackbot.feedback.dto.FeedbackFilterRequest;
 import com.feedbackbot.feedback.dto.FeedbackResponseDto;
 import com.feedbackbot.entity.FeedbackMessage;
@@ -14,15 +15,23 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+import com.feedbackbot.auth.dao.AdminUserDAO;
+import com.feedbackbot.exception.FeedbackAlreadyResolvedException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+
 @Slf4j
 @Service
 public class FeedbackServiceImpl implements FeedbackService {
     private final FeedbackMessageDAO feedbackMessageDAO;
     private final MapperUtils feedbackMapper;
+    private final AdminUserDAO adminUserDAO;
 
-    public FeedbackServiceImpl(FeedbackMessageDAO feedbackMessageDAO, MapperUtils feedbackMapper) {
+    public FeedbackServiceImpl(FeedbackMessageDAO feedbackMessageDAO, MapperUtils feedbackMapper, AdminUserDAO adminUserDAO) {
         this.feedbackMessageDAO = feedbackMessageDAO;
         this.feedbackMapper = feedbackMapper;
+        this.adminUserDAO = adminUserDAO;
     }
 
     @Override
@@ -49,7 +58,22 @@ public class FeedbackServiceImpl implements FeedbackService {
 
 
     @Override
-    public FeedbackResponseDto markResolved(Long id, String resolution) {
-        return null;
+    @Transactional
+    public AdminResolvedDto markResolved(Long id, String resolution, String adminUsername) {
+        FeedbackMessage feedback = feedbackMessageDAO.findById(id)
+                .orElseThrow(() -> new FeedbackNotFoundException("Feedback not found with id: " + id));
+        if (feedback.getResolvedAt() != null) throw new FeedbackAlreadyResolvedException();
+        Long adminId = adminUserDAO.findByUsername(adminUsername)
+                .orElseThrow(() -> new IllegalStateException("Authenticated admin not found" )).getId();
+        feedback.setAdminResolution(resolution.trim());
+        feedback.setResolvedAt(LocalDateTime.now());
+        feedback.setResolvedByAdminId(adminId);
+        try {
+            feedbackMessageDAO.saveAndFlush(feedback);
+        } catch (ObjectOptimisticLockingFailureException ex) {
+            throw new FeedbackAlreadyResolvedException();
+        }
+        log.info("Feedback resolved id={} by adminId={}", id, adminId);
+        return new AdminResolvedDto(id, feedback.getAdminResolution(), feedback.getResolvedAt(), adminId);
     }
 }

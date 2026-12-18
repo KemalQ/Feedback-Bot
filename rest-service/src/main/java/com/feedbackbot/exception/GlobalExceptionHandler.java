@@ -47,6 +47,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return buildError(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(FeedbackAlreadyResolvedException.class)
+    public ResponseEntity<ApiError> handleFeedbackAlreadyResolved(
+            FeedbackAlreadyResolvedException exception, WebRequest request) {
+        return buildError(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
     @ExceptionHandler(AdminAlreadyExistsException.class)
     public ResponseEntity<ApiError> handleAdminAlreadyExistsException(
             AdminAlreadyExistsException exception, WebRequest request){

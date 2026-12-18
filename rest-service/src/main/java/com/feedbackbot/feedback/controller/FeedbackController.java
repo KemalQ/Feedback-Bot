@@ -11,6 +11,11 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 
 @Slf4j
 @RestController
@@ -28,6 +33,7 @@ public class FeedbackController {
         return new RedirectView("/admin/feedbacks");
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public PageResponse<FeedbackResponseDto> getAll(
             @ModelAttribute FeedbackFilterRequest filter,   // record instead of 5 @RequestParam
@@ -37,9 +43,21 @@ public class FeedbackController {
         return new PageResponse<>(page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<FeedbackResponseDto> getSpecificFeedback(@PathVariable Long id) {
         log.info("Getting feedback for id: {}", id);
         return ResponseEntity.ok(feedbackService.findById(id));
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/{id}/resolve")
+    public ResponseEntity<com.feedbackbot.feedback.dto.AdminResolvedDto> resolveFeedback(
+            @PathVariable Long id, @Valid @RequestBody ResolveFeedbackRequest request,
+            Authentication authentication) {
+        log.info("Resolving feedback id={} by admin={}", id, authentication.getName());
+        return ResponseEntity.ok(feedbackService.markResolved(id, request.resolution(), authentication.getName()));
+    }
+
+    public record ResolveFeedbackRequest(@NotBlank @Size(max = 5000) String resolution) {}
 }
