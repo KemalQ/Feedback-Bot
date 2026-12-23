@@ -25,4 +25,6 @@ public class InviteTokenResponseDto {
     private LocalDateTime createdAt;
 
     private Boolean used;
+
+    private boolean expired;
 }

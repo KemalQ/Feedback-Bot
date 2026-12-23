@@ -28,6 +28,7 @@ public class FeedbackController {
         this.feedbackService = feedbackService;
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/")
     public RedirectView redirectWithTrailingSlash() {
         return new RedirectView("/admin/feedbacks");

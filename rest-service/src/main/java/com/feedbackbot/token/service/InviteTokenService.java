@@ -12,9 +12,12 @@ public interface InviteTokenService {
     Page<InviteTokenResponseDto> getAll(Pageable pageable);
 
     /// CREATE
-    InviteTokenResponseDto createToken(InviteTokenCreateRequest token);
+    InviteTokenResponseDto createToken(String branch, String createdBy);
 
     void deleteToken(Long id);
 
-    void updateToken(Long id, @Valid InviteTokenCreateRequest token);
+    InviteTokenResponseDto deactivateToken(Long id);
+
+    String generateToken();
+
 }

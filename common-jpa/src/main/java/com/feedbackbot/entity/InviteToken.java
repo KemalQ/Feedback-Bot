@@ -2,7 +2,6 @@ package com.feedbackbot.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
@@ -36,7 +35,7 @@ public class InviteToken {
     private Boolean used = false;
 
     @Column(name = "created_by")
-    private String createdBy;//TODO for audition
+    private String createdBy;
 }
 
 

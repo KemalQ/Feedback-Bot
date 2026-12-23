@@ -107,7 +107,7 @@ public class MainServiceImpl implements MainService {
 
         // Checking the expiration date
         if (inviteToken.getExpiresAt() != null &&
-                inviteToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+                !inviteToken.getExpiresAt().isAfter(LocalDateTime.now())) {
             sendAnswer("This invite link has expired. Contact your manager.", chatId);
             return;
         }

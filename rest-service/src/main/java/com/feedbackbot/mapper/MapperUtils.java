@@ -1,7 +1,6 @@
 package com.feedbackbot.mapper;
 
 import com.feedbackbot.feedback.dto.FeedbackResponseDto;
-import com.feedbackbot.token.dto.InviteTokenCreateRequest;
 import com.feedbackbot.token.dto.InviteTokenResponseDto;
 import com.feedbackbot.entity.FeedbackMessage;
 import com.feedbackbot.entity.InviteToken;
@@ -15,12 +14,6 @@ public interface MapperUtils {
     @Mapping(source = "user.role", target = "role") // taking only branch and role from user
     FeedbackResponseDto toFeedbackResponseDto(FeedbackMessage feedback);
 
-    InviteTokenCreateRequest toInviteTokenDto(InviteToken inviteToken);
-
-    @Mapping(target = "id", ignore = true)
-    InviteToken toInviteToken(InviteTokenCreateRequest inviteTokenDto);
-
+    @Mapping(target = "expired", expression = "java(savedToken.getExpiresAt() != null && !savedToken.getExpiresAt().isAfter(java.time.LocalDateTime.now()))")
     InviteTokenResponseDto toInviteTokenResponseDto(InviteToken savedToken);
-
-    void updateTokenFromRequest(InviteTokenCreateRequest request, @MappingTarget InviteToken token);
 }
