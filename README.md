@@ -38,6 +38,8 @@ System is built using **event-driven architecture**:
     - Groq API (Llama processing)
     - Google Sheets API
     - Trello API
+  
+[![Architecture diagram of kemalq/feedback-bot](https://gitdiagram.com/kemalq/feedback-bot/diagram.png)](https://gitdiagram.com/kemalq/feedback-bot?utm_source=readme&utm_medium=picture)
 
 ### Messaging
 
