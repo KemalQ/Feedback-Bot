@@ -98,17 +98,18 @@ public class MainServiceImpl implements MainService {
         Optional<InviteToken> inviteOpt = inviteTokenDAO.findByTokenAndIsActiveTrue(token);
 
         if (inviteOpt.isEmpty()) {
-            log.debug("TOKEN FROM USER: [{}]", token);
             sendAnswer("This invite link is invalid or has expired. Contact your manager.", chatId);
             return;
         }
 
         InviteToken inviteToken = inviteOpt.get();
+        LocalDateTime now = LocalDateTime.now();
 
-        // Checking the expiration date
-        if (inviteToken.getExpiresAt() != null &&
-                !inviteToken.getExpiresAt().isAfter(LocalDateTime.now())) {
-            sendAnswer("This invite link has expired. Contact your manager.", chatId);
+        // Use the same effective availability rule as the admin API response.
+        if (!inviteToken.isAvailableAt(now)) {
+            sendAnswer(inviteToken.isExpiredAt(now)
+                    ? "This invite link has expired. Contact your manager."
+                    : "This invite link is no longer active. Contact your manager.", chatId);
             return;
         }
 

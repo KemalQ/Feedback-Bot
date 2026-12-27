@@ -8,10 +8,15 @@ import com.feedbackbot.exception.InviteTokenNotFoundException;
 import com.feedbackbot.mapper.MapperUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.util.Map;
 import java.util.Base64;
 import java.time.LocalDateTime;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +25,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class InviteTokenServiceImpl implements InviteTokenService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Map<String, String> SORT_PROPERTIES = Map.of(
+            "branch", "branch",
+            "isActive", "isActive",
+            "is_active", "isActive",
+            "createdAt", "createdAt",
+            "created_at", "createdAt",
+            "expiresAt", "expiresAt",
+            "expires_at", "expiresAt",
+            "used", "used",
+            "createdBy", "createdBy",
+            "created_by", "createdBy"
+    );
     private final InviteTokenDAO inviteTokenDAO;
     private final MapperUtils inviteTokenMapper;
 
@@ -30,7 +47,18 @@ public class InviteTokenServiceImpl implements InviteTokenService {
 
     @Override
     public Page<InviteTokenResponseDto> getAll(Pageable pageable) {
-        return inviteTokenDAO.findAll(pageable).map(inviteTokenMapper::toInviteTokenResponseDto);
+        // Bring persisted status up to date before sorting and returning the admin list.
+        inviteTokenDAO.deactivateExpiredTokens(LocalDateTime.now());
+        Sort sort = Sort.by(pageable.getSort().stream().map(order -> {
+            String property = SORT_PROPERTIES.get(order.getProperty());
+            if (property == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Unsupported invite-token sort field: " + order.getProperty());
+            }
+            return new Sort.Order(order.getDirection(), property, order.getNullHandling());
+        }).toList());
+        Pageable normalizedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        return inviteTokenDAO.findAll(normalizedPageable).map(inviteTokenMapper::toInviteTokenResponseDto);
     }
 
     @Override

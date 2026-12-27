@@ -14,6 +14,7 @@ public interface MapperUtils {
     @Mapping(source = "user.role", target = "role") // taking only branch and role from user
     FeedbackResponseDto toFeedbackResponseDto(FeedbackMessage feedback);
 
-    @Mapping(target = "expired", expression = "java(savedToken.getExpiresAt() != null && !savedToken.getExpiresAt().isAfter(java.time.LocalDateTime.now()))")
+    @Mapping(target = "isActive", expression = "java(savedToken.isAvailableAt(java.time.LocalDateTime.now()))")
+    @Mapping(target = "expired", expression = "java(savedToken.isExpiredAt(java.time.LocalDateTime.now()))")
     InviteTokenResponseDto toInviteTokenResponseDto(InviteToken savedToken);
 }

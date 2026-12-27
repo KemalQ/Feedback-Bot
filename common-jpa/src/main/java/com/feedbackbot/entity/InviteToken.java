@@ -36,6 +36,19 @@ public class InviteToken {
 
     @Column(name = "created_by")
     private String createdBy;
+
+    /**
+     * Effective availability shared by invite validation and API responses.
+     * A null expiry is treated as no expiry; otherwise the token expires at
+     * the exact expiresAt instant.
+     */
+    public boolean isAvailableAt(LocalDateTime now) {
+        return isActive && (expiresAt == null || expiresAt.isAfter(now));
+    }
+
+    public boolean isExpiredAt(LocalDateTime now) {
+        return expiresAt != null && !expiresAt.isAfter(now);
+    }
 }
 
 

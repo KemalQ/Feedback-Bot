@@ -78,4 +78,5 @@ public class TokenController {
     public ResponseEntity<InviteTokenResponseDto> deactivateInviteToken(@PathVariable Long id) {
         return ResponseEntity.ok(inviteTokenService.deactivateToken(id));
     }
+
 }
