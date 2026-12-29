@@ -20,4 +20,12 @@ public interface InviteTokenDAO extends JpaRepository<InviteToken, Long> {
     @Query("update InviteToken token set token.isActive = false " +
             "where token.isActive = true and token.expiresAt is not null and token.expiresAt <= :now")
     int deactivateExpiredTokens(@Param("now") LocalDateTime now);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("update InviteToken token " +
+            "set token.usedCount = token.usedCount + 1, token.used = true " +
+            "where token.id = :id and token.isActive = true " +
+            "and (token.expiresAt is null or token.expiresAt > :now)")
+    int recordSuccessfulRegistration(@Param("id") Long id, @Param("now") LocalDateTime now);
 }

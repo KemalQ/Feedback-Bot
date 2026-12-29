@@ -14,6 +14,7 @@ import com.feedbackbot.service.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.User;
@@ -115,6 +116,7 @@ public class MainServiceImpl implements MainService {
 
         // Setting branch from token and transferring to CHOOSING_ROLE
         appUser.setBranch(inviteToken.getBranch());
+        appUser.setPendingInviteTokenId(inviteToken.getId());
         appUser.setState(CHOOSING_ROLE);
         appUserDAO.save(appUser);
 
@@ -141,7 +143,7 @@ public class MainServiceImpl implements MainService {
         // FSM
         switch (userState) {
             case NEW -> output = handleNewState(appUser, text);
-            case CHOOSING_ROLE -> output = handleChoosingRole(appUser, text, chatId);
+            case CHOOSING_ROLE -> output = "Please select your position using the buttons below.";
             case ACTIVE -> output = handleActiveFeedback(appUser, text);
             default -> {
                 log.error("Unknown user state: {}", userState);
@@ -162,8 +164,18 @@ public class MainServiceImpl implements MainService {
         String roleStr = text.replace("ROLE_", "");
         try {
             UserRole role = UserRole.valueOf(roleStr);
+            Long inviteTokenId = appUser.getPendingInviteTokenId();
+            if (inviteTokenId == null ||
+                    inviteTokenDAO.recordSuccessfulRegistration(inviteTokenId, LocalDateTime.now()) != 1) {
+                appUser.setState(NEW);
+                appUser.setPendingInviteTokenId(null);
+                appUserDAO.save(appUser);
+                return "This invite link has expired or is no longer active. Please ask your manager for a current link.";
+            }
+
             appUser.setRole(role);
             appUser.setState(ACTIVE);
+            appUser.setPendingInviteTokenId(null);
             appUserDAO.save(appUser);
 
             log.info("✅ User {} registered: branch={}, role={}",
@@ -214,6 +226,7 @@ public class MainServiceImpl implements MainService {
             return "Nothing to cancel. Send your feedback anytime.";
         }
         appUser.setState(NEW);
+        appUser.setPendingInviteTokenId(null);
         appUserDAO.save(appUser);
         return "Cancelled. Use your invite link to start again.";
     }
@@ -244,11 +257,12 @@ public class MainServiceImpl implements MainService {
     }
 
     @Override
+    @Transactional
     public void processCallback(Update update, String callbackData) {
         Long chatId = update.getCallbackQuery().getMessage().getChatId();
         Long telegramUserId = update.getCallbackQuery().getFrom().getId();
 
-        AppUser appUser = appUserDAO.findByTelegramUserId(telegramUserId)
+        AppUser appUser = appUserDAO.findByTelegramUserIdForUpdate(telegramUserId)
                 .orElseThrow(() -> new IllegalStateException("User not found for callback"));
 
         if (callbackData.startsWith("ROLE_") && CHOOSING_ROLE.equals(appUser.getState())) {

@@ -26,5 +26,7 @@ public class InviteTokenResponseDto {
 
     private Boolean used;
 
+    private Long usedCount;
+
     private boolean expired;
 }

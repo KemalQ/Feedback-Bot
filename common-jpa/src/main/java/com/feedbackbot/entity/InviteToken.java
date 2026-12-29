@@ -37,6 +37,10 @@ public class InviteToken {
     @Column(name = "created_by")
     private String createdBy;
 
+    @Column(name = "used_count", nullable = false)
+    @Builder.Default
+    private Long usedCount = 0L;
+
     /**
      * Effective availability shared by invite validation and API responses.
      * A null expiry is treated as no expiry; otherwise the token expires at

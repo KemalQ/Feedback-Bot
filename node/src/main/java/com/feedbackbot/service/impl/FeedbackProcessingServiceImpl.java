@@ -63,30 +63,20 @@ public class FeedbackProcessingServiceImpl implements FeedbackProcessingService 
             feedbackMessageDAO.save(feedback);
         }
         // response to the user
-        return buildUserResponse(aiResponse);
+        return buildUserResponse(aiResponse, feedback.getId());
     }
 
-    private String buildUserResponse(FullAiResponse analysis) {// Maybe here should be
-        // FeedbackAnalysisResult or FeedbackMessage
+    private String buildUserResponse(FullAiResponse analysis, Long feedbackId) {
         String emoji = switch (analysis.getSentiment()){
             case POSITIVE -> "😊";
             case NEUTRAL  -> "📝";
             case NEGATIVE -> "⚠️";
         };
 
-        String urgency = analysis.getCriticality() >= 4
-                ? "\n🚨 This issue has been flagged as high priority."
-                : "";
-
         return String.format(
-                "%s Your feedback has been received and logged anonymously.\n\n" +
-                        "Assessment: %s | Priority: %d/5\n" +
-                        "Suggested action: %s%s",
-                emoji,
-                analysis.getSentiment().toString().toLowerCase(),
-                analysis.getCriticality(),
-                analysis.getResolution(),
-                urgency
+                "%s Your feedback has been received and logged anonymously.\n" +
+                        "Feedback ID: %d",
+                emoji, feedbackId
         );
     }
 }

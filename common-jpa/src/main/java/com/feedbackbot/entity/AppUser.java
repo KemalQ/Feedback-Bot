@@ -26,6 +26,10 @@ public class AppUser {
     @Column(name = "branch")
     private String branch;
 
+    // Set only while choosing a role; cleared after successful registration.
+    @Column(name = "pending_invite_token_id")
+    private Long pendingInviteTokenId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "state", nullable = false)
     @Builder.Default
