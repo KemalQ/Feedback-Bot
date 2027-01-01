@@ -46,6 +46,30 @@ public class FeedbackMessage {
     @Column(name = "trello_card_id")
     private String trelloCardId;
 
+    @Column(name = "google_sheets_status", nullable = false, length = 32)
+    @Builder.Default
+    private String googleSheetsStatus = "PENDING";
+
+    @Column(name = "trello_status", nullable = false, length = 32)
+    @Builder.Default
+    private String trelloStatus = "PENDING";
+
+    @Column(name = "google_sheets_attempts", nullable = false)
+    @Builder.Default
+    private Integer googleSheetsAttempts = 0;
+
+    @Column(name = "trello_attempts", nullable = false)
+    @Builder.Default
+    private Integer trelloAttempts = 0;
+
+    @Column(name = "analysis_status", nullable = false, length = 32)
+    @Builder.Default
+    private String analysisStatus = "PENDING";
+
+    @Column(name = "analysis_attempts", nullable = false)
+    @Builder.Default
+    private Integer analysisAttempts = 0;
+
     @Column(name = "is_processed", nullable = false)
     @Builder.Default
     private Boolean isProcessed = false;

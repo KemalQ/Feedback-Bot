@@ -27,6 +27,12 @@ public class FeedbackResponseDto {
     private String googleDocRowId;
     private String trelloCardId;
     private Boolean isProcessed;
+    private String googleSheetsStatus;
+    private String trelloStatus;
+    private Integer googleSheetsAttempts;
+    private Integer trelloAttempts;
+    private String analysisStatus;
+    private Integer analysisAttempts;
     private LocalDateTime createdAt;
     private String adminResolution;
     private LocalDateTime resolvedAt;

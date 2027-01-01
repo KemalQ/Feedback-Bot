@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClient;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -39,6 +40,10 @@ public class TrelloServiceImpl implements TrelloService{
         }
 
         try{
+            String existingCardId = findExistingCard(feedback.getId());
+            if (existingCardId != null) {
+                return existingCardId;
+            }
             String title = buildTitle(feedback, user);
             String description = buildDescription(feedback, user);
             String labelColor = feedback.getCriticality()>=5 ? "red" : "orange";
@@ -53,13 +58,35 @@ public class TrelloServiceImpl implements TrelloService{
             return cardId;
         }
         catch (Exception e){
-            log.error("Failed to create card: {}", e.getMessage());
+            log.error("Failed to create Trello card ({})", e.getClass().getSimpleName());
             //TODO: send notification to admin
             /// do not block flow
             return null;
         }
 
 
+    }
+
+    private String findExistingCard(Long feedbackId) {
+        try {
+            List<Map> cards = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/lists/{listId}/cards")
+                            .queryParam("key", apiKey)
+                            .queryParam("token", token)
+                            .build(listId))
+                    .retrieve()
+                    .body(List.class);
+            if (cards == null) return null;
+            String marker = "[Feedback ID: " + feedbackId + "]";
+            return cards.stream()
+                    .filter(card -> String.valueOf(card.get("name")).contains(marker))
+                    .map(card -> (String) card.get("id"))
+                    .findFirst()
+                    .orElse(null);
+        } catch (Exception e) {
+            throw new IllegalStateException("Trello idempotency check failed", e);
+        }
     }
 
 
@@ -82,7 +109,7 @@ public class TrelloServiceImpl implements TrelloService{
                 return (String) response.get("id");
             }
         }catch (Exception e){
-            log.error("Failed to create trello card request: {}", e.getMessage());
+            log.error("Failed to create Trello card request ({})", e.getClass().getSimpleName());
             return null;
         }
 
@@ -103,7 +130,7 @@ public class TrelloServiceImpl implements TrelloService{
                     .retrieve()
                     .toBodilessEntity();
         }catch (Exception e){
-            log.error("Failed to add label to trello card: {}", e.getMessage());
+            log.error("Failed to add Trello label ({})", e.getClass().getSimpleName());
         }
     }
 
@@ -111,8 +138,8 @@ public class TrelloServiceImpl implements TrelloService{
         String priority = feedback.getCriticality() >= 5 ? "CRITICAL" : "HIGH";
         String branch = user.getBranch() != null ? user.getBranch() : "UNKNOWN";
         String role = user.getRole() != null ? user.getRole().name() : "UNKNOWN";
-        String result = String.format("Branch: %s | Role: %s | Priority: %s (%d/5)", branch, role, priority, feedback.getCriticality());
-        log.info("Trello card title: {}", result);
+        String result = String.format("[Feedback ID: %d] Branch: %s | Role: %s | Priority: %s (%d/5)",
+                feedback.getId(), branch, role, priority, feedback.getCriticality());
         return result;
     }
 

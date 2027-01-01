@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class FeedbackProcessingServiceImplTest {
@@ -43,6 +45,32 @@ class FeedbackProcessingServiceImplTest {
 
         String response = service.process("test feedback", AppUser.builder().branch("North Branch").build());
 
-        assertEquals("📝 Your feedback has been received and logged anonymously.\nFeedback ID: 721", response);
+        assertEquals("📝 Your feedback has been received and logged anonymously. Feedback ID: 721", response);
+    }
+
+    @Test
+    void keepsFeedbackAndReturnsIdWhenAiAnalysisIsUnavailable() {
+        SpringAIAnalysisService aiService = mock(SpringAIAnalysisService.class);
+        FeedbackMessageDAO feedbackDAO = mock(FeedbackMessageDAO.class);
+        GoogleSheetsService sheetsService = mock(GoogleSheetsService.class);
+        TrelloService trelloService = mock(TrelloService.class);
+        FeedbackProcessingServiceImpl service = new FeedbackProcessingServiceImpl(
+                aiService, feedbackDAO, sheetsService, trelloService);
+
+        when(aiService.analyze("test feedback")).thenReturn(FullAiResponse.builder()
+                .isProcessed(false)
+                .build());
+        when(feedbackDAO.save(any(FeedbackMessage.class))).thenAnswer(invocation -> {
+            FeedbackMessage saved = invocation.getArgument(0);
+            saved.setId(722L);
+            return saved;
+        });
+
+        String response = service.process("test feedback", AppUser.builder().branch("North Branch").build());
+
+        assertEquals("Your feedback has been saved. Analysis is temporarily unavailable; an administrator can review it.\n" +
+                "Feedback ID: 722", response);
+        verify(sheetsService, never()).appendFeedbackRow(any(FeedbackMessage.class), any(AppUser.class));
+        verify(trelloService, never()).createCardIfCritical(any(FeedbackMessage.class), any(AppUser.class));
     }
 }
