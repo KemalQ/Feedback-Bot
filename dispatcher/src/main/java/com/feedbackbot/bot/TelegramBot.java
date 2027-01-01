@@ -30,7 +30,7 @@ public class TelegramBot {
         try {
             telegramClient.execute(message);
         } catch (TelegramApiException e) {
-            log.error("Error sending message: {}", e.getMessage());
+            log.error("Error sending Telegram message ({})", e.getClass().getSimpleName());
         }
     }
 
@@ -39,7 +39,7 @@ public class TelegramBot {
             return telegramClient.execute(getFile);
         }
         catch (TelegramApiException e){
-            log.error("Error getting file info: {}", e.getMessage());
+            log.error("Error getting Telegram voice file metadata ({})", e.getClass().getSimpleName());
             throw new RuntimeException("Failed to get file from Telegram", e);
         }
     }
@@ -52,7 +52,7 @@ public class TelegramBot {
                 return stream.readAllBytes();
             }
         } catch (Exception e){
-            log.error("Error downloading file from Telegram: {}", e.getMessage());
+            log.error("Error downloading Telegram voice file ({})", e.getClass().getSimpleName());
             throw new RuntimeException("Failed to download voice file", e);
         }
     }

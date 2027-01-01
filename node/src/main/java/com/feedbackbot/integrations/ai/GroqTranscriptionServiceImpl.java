@@ -43,7 +43,7 @@ public class GroqTranscriptionServiceImpl implements GroqTranscriptionService{
         AudioTranscriptionResponse response = transcriptionModel.call(prompt);
         String text = response.getResult().getOutput();
 
-        log.info("Transcription result: {}", text);
+        log.info("Transcription completed");
         return text;
     }
 }

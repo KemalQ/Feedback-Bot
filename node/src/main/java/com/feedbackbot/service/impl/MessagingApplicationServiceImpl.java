@@ -9,6 +9,7 @@ import com.feedbackbot.service.ProducerService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.Voice;
@@ -23,6 +24,10 @@ public class MessagingApplicationServiceImpl implements MessagingApplicationServ
     private final MessageValidator messageValidator;
     private final ProducerService producerService;
     private final GroqTranscriptionService groqTranscriptionService;
+    @Value("${telegram.voice.max-duration-seconds:120}")
+    private int maxVoiceDurationSeconds;
+    @Value("${telegram.voice.max-size-bytes:10485760}")
+    private long maxVoiceSizeBytes;
 
     public MessagingApplicationServiceImpl(MainService mainService, MessageValidator messageValidator, ProducerService producerService, GroqTranscriptionService groqTranscriptionService){
         this.mainService = mainService;
@@ -35,7 +40,7 @@ public class MessagingApplicationServiceImpl implements MessagingApplicationServ
     public void handleUpdate(Update update) {
         messageValidator.validateUpdate(update);
 
-        log.info("✅ {} message: text={}", TEXT_MESSAGE_UPDATE, update.getMessage().getText());
+        log.info("✅ {} message received", TEXT_MESSAGE_UPDATE);
 
         mainService.processTextMessage(update);
     }
@@ -45,18 +50,14 @@ public class MessagingApplicationServiceImpl implements MessagingApplicationServ
         messageValidator.validateUpdate(update);
 
         String callbackData = update.getCallbackQuery().getData();
-        Long chatId = update.getCallbackQuery().getMessage().getChatId();
-
-        //update.getMessage();
-
-        log.info("Callback received: {}", callbackData);
+        log.info("Callback received");
         mainService.processCallback(update, callbackData);
     }
 
     @Override
     public void handleStartWithToken(Update update, String inviteToken) {
         messageValidator.validateUpdate(update);
-        log.info("Start with token {}", inviteToken);
+        log.info("Start with invite token received");
         mainService.processStartWithToken(update, inviteToken);
     }
 
@@ -66,15 +67,19 @@ public class MessagingApplicationServiceImpl implements MessagingApplicationServ
         byte[] audioBytes = voiceUpdateDto.getVoiceBytes();
         Voice voice = update.getMessage().getVoice();
 
+        if (audioBytes == null || audioBytes.length == 0 || audioBytes.length > maxVoiceSizeBytes
+                || voice.getDuration() == null || voice.getDuration() > maxVoiceDurationSeconds) {
+            throw new AmqpRejectAndDontRequeueException("Voice message exceeds configured limits");
+        }
+
         try {
-            log.info("Processing voice: fileId={}, duration={}s",
-                    voice.getFileId(), voice.getDuration());
+            log.info("Processing voice message: duration={}s", voice.getDuration());
 
             // 1. Transcripting via Groq Whisper (audio already downloaded by dispatcher)
             String transcribedText = groqTranscriptionService.transcribeVoice(audioBytes);
 
             // 2. Sending for Sentiment analysis to MainServiceImpl-processVoiceMessage
-            log.info("Voice transcribed: {}", transcribedText);
+            log.info("Voice transcription completed");
 
             mainService.processVoiceMessage(update, transcribedText);
         }

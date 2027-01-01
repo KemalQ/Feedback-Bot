@@ -18,11 +18,4 @@ public class DedupCacheConfig {
                 .build();
     }
 
-    @Bean
-    public Cache<String, Boolean> processUpdateStringCache(){
-        return Caffeine.newBuilder()
-                .expireAfterWrite(5, TimeUnit.MINUTES)
-                .maximumSize(10_000)
-                .build();
-    }
 }

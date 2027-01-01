@@ -178,18 +178,17 @@ public class MainServiceImpl implements MainService {
             appUser.setPendingInviteTokenId(null);
             appUserDAO.save(appUser);
 
-            log.info("✅ User {} registered: branch={}, role={}",
-                    appUser.getTelegramUserId(), appUser.getBranch(), role);
+            log.info("✅ User registered: branch={}, role={}", appUser.getBranch(), role);
 
             return String.format(
                     "✅ Registration complete!\n\nBranch: %s\nPosition: %s\n\n" +
-                            "You can now send your feedback anonymously. " +
-                            "Your name is never stored — only your position and branch.",
+                            "You can now send feedback. Your feedback is not shown with your Telegram account in the staff view, " +
+                            "but the service stores an internal account link for abuse prevention and operations.",
                     appUser.getBranch(),
                     keyboardFactory.formatRole(role)
             );
         } catch (IllegalArgumentException e) {
-            log.error("Unknown role received: {}", roleStr);
+            log.error("Unknown role value received from callback");
             return "Unknown position. Please use the buttons to select.";
         }
     }
@@ -206,7 +205,7 @@ public class MainServiceImpl implements MainService {
             return "Feedback is too long (max 2000 characters). Please shorten it.";
         }
 
-        log.info("Feedback received from user {}: {} chars", appUser.getTelegramUserId(), text.length());
+        log.info("Feedback received: {} chars", text.length());
 
         // response to the user
         return feedbackProcessingService.process(text, appUser);
@@ -259,8 +258,19 @@ public class MainServiceImpl implements MainService {
     @Override
     @Transactional
     public void processCallback(Update update, String callbackData) {
-        Long chatId = update.getCallbackQuery().getMessage().getChatId();
-        Long telegramUserId = update.getCallbackQuery().getFrom().getId();
+        var callbackQuery = update.getCallbackQuery();
+        if (callbackQuery == null || callbackQuery.getMessage() == null || callbackQuery.getFrom() == null) {
+            log.warn("Callback without a chat message or user was ignored");
+            return;
+        }
+        Long chatId = callbackQuery.getMessage().getChatId();
+        Long telegramUserId = callbackQuery.getFrom().getId();
+
+        if (callbackData == null || callbackData.length() > 64) {
+            log.warn("Invalid callback payload rejected");
+            sendAnswer("This action is no longer available. Please use the current buttons.", chatId);
+            return;
+        }
 
         AppUser appUser = appUserDAO.findByTelegramUserIdForUpdate(telegramUserId)
                 .orElseThrow(() -> new IllegalStateException("User not found for callback"));

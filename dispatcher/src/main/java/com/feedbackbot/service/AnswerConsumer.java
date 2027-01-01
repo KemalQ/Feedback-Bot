@@ -20,7 +20,7 @@ public class AnswerConsumer {
 
     @RabbitListener(queues = ANSWER_MESSAGE)
     public void consume(SendMessage sendMessage){
-        log.info("Sending answer to chat {}", sendMessage.getChatId());
+        log.info("Sending Telegram answer");
         updateProcessor.setView(sendMessage);
     }
 }

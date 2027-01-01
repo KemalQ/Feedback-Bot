@@ -37,7 +37,7 @@ public class RabbitMessageListener {
 
             messagingApplicationService.handleUpdate(update);
         } catch (IllegalArgumentException e) {
-            log.error("❌ Failed to process notification: {}", update.getMessage().getText(), e);
+            log.error("❌ Failed to process notification ({})", e.getClass().getSimpleName());
 
             throw new AmqpRejectAndDontRequeueException("Invalid message payload", e);
         }
@@ -49,7 +49,7 @@ public class RabbitMessageListener {
             messagingApplicationService.handleVoiceUpdate(voiceUpdateDto);
         }
         catch (IllegalArgumentException e){
-            log.error("❌ Failed to process voice message", e);
+            log.error("❌ Failed to validate voice message ({})", e.getClass().getSimpleName());
             throw new AmqpRejectAndDontRequeueException("Invalid voice message payload", e);
         }
     }

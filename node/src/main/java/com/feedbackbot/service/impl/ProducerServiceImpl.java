@@ -19,7 +19,7 @@ public class ProducerServiceImpl implements ProducerService {
 
     @Override
     public void produceAnswer(SendMessage message) {
-        log.info("Sending answer to chat {}", message.getChatId());
+        log.info("Publishing Telegram answer to the response queue");
         template.convertAndSend(DIRECT_EXCHANGE, ANSWER_ROUTE, message);
     }
 }
