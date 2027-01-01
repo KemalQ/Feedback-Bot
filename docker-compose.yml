@@ -1,81 +1,120 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_DB: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
-    networks:
-      - app-network
+      start_period: 10s
+    restart: unless-stopped
+    networks: [app-network]
 
   rabbitmq:
     image: rabbitmq:3-management
-    ports:
-      - "5672:5672"
-      - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
-    networks:
-      - app-network
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    networks: [app-network]
 
   rest-service:
     build: ./rest-service
     ports:
-      - "8086:8086"
+      - "127.0.0.1:8086:8086"
     environment:
-      DATASOURCE_URL: jdbc:postgresql://postgres:5432/postgres
-      DATASOURCE_USERNAME: postgres
-      DATASOURCE_PASSWORD: postgres
+      DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DATASOURCE_USERNAME: ${POSTGRES_USER}
+      DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to at least 32 characters}
       APP_AUTH_BOOTSTRAP_TOKEN: ${APP_AUTH_BOOTSTRAP_TOKEN:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://localhost}
     depends_on:
       postgres:
         condition: service_healthy
-    networks:
-      - app-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8086/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+    networks: [app-network]
 
   dispatcher:
     build: ./dispatcher
     ports:
-      - "8084:8084"
+      - "127.0.0.1:8084:8084"
     environment:
-      BOT_USERNAME: ${BOT_USERNAME}
-      BOT_TOKEN: ${BOT_TOKEN}
-      BOT_WEBHOOK_URI: ${BOT_WEBHOOK_URI}
+      BOT_USERNAME: ${BOT_USERNAME:?Set BOT_USERNAME}
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN}
+      BOT_WEBHOOK_URI: ${BOT_WEBHOOK_URI:?Set public HTTPS webhook URL}
+      BOT_WEBHOOK_SECRET: ${BOT_WEBHOOK_SECRET:?Set BOT_WEBHOOK_SECRET}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      VOICE_MAX_DURATION_SECONDS: ${VOICE_MAX_DURATION_SECONDS:-120}
+      VOICE_MAX_SIZE_BYTES: ${VOICE_MAX_SIZE_BYTES:-10485760}
     depends_on:
-      - rabbitmq
-    networks:
-      - app-network
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8084/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    networks: [app-network]
 
   node:
     build: ./node
     environment:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
-      DATASOURCE_URL: jdbc:postgresql://postgres:5432/postgres
-      DATASOURCE_USERNAME: postgres
-      DATASOURCE_PASSWORD: postgres
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DATASOURCE_USERNAME: ${POSTGRES_USER}
+      DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      GROQ_API_KEY: ${GROQ_API_KEY:?Set GROQ_API_KEY}
+      GOOGLE_SHEETS_ID: ${GOOGLE_SHEETS_ID:?Set GOOGLE_SHEETS_ID}
+      GOOGLE_SHEETS_CREDENTIALS: /run/secrets/google-service-account.json
+      TRELLO_API_KEY: ${TRELLO_API_KEY:?Set TRELLO_API_KEY}
+      TRELLO_TOKEN: ${TRELLO_TOKEN:?Set TRELLO_TOKEN}
+      TRELLO_LIST_ID: ${TRELLO_LIST_ID:?Set TRELLO_LIST_ID}
+      VOICE_MAX_DURATION_SECONDS: ${VOICE_MAX_DURATION_SECONDS:-120}
+      VOICE_MAX_SIZE_BYTES: ${VOICE_MAX_SIZE_BYTES:-10485760}
+    volumes:
+      - "${GOOGLE_CREDENTIALS_FILE:?Set GOOGLE_CREDENTIALS_FILE}:/run/secrets/google-service-account.json:ro"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
-        condition: service_started
-    networks:
-      - app-network
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+    networks: [app-network]
 
 volumes:
   postgres_data:

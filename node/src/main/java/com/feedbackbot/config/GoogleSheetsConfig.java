@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 @Configuration
@@ -21,19 +23,17 @@ public class GoogleSheetsConfig {
     
     @Bean
     public Sheets sheetsService() throws Exception{
-        InputStream credentialsStream = getClass()
-                .getClassLoader()
-                .getResourceAsStream(googleSheetsCredentials);
+        try (InputStream credentialsStream = Files.newInputStream(Path.of(googleSheetsCredentials))) {
+            GoogleCredentials credentials = GoogleCredentials
+                    .fromStream(credentialsStream)
+                    .createScoped(List.of(SheetsScopes.SPREADSHEETS));
 
-        GoogleCredentials credentials = GoogleCredentials
-                .fromStream(credentialsStream)
-                .createScoped(List.of(SheetsScopes.SPREADSHEETS));
-
-        return new Sheets.Builder(
-                GoogleNetHttpTransport.newTrustedTransport(),
-                GsonFactory.getDefaultInstance(),
-                new HttpCredentialsAdapter(credentials))
-                .setApplicationName("FeedbackBot")
-                .build();
+            return new Sheets.Builder(
+                    GoogleNetHttpTransport.newTrustedTransport(),
+                    GsonFactory.getDefaultInstance(),
+                    new HttpCredentialsAdapter(credentials))
+                    .setApplicationName("FeedbackBot")
+                    .build();
+        }
     }
 }

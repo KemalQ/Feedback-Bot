@@ -1,5 +1,5 @@
-FROM ghcr.io/graalvm/graalvm-community:21
-LABEL authors="SHERFEDINOV KEMAL"
+FROM eclipse-temurin:21-jre
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY target/dispatcher-0.0.1-SNAPSHOT.jar app.jar
 ENTRYPOINT ["java", "-jar", "app.jar"]
